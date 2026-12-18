@@ -1,6 +1,6 @@
 # Exponential Platform v3.2.9 (Stable; Open Source; Starter Skeleton)
 
-[![PHP](https://img.shields.io/badge/PHP-8.0%20→%208.5-8892BF?logo=php&logoColor=white)](https://php.net)
+[![PHP](https://img.shields.io/badge/PHP-7.4%20to%208.5-8892BF?logo=php&logoColor=white)](https://php.net)
 [![Symfony](https://img.shields.io/badge/Symfony-5.1%2F5.4-000000?logo=symfony&logoColor=white)](https://symfony.com)
 [![Platform](https://img.shields.io/badge/Platform-3.2%20OSS-orange)](https://github.com/se7enxweb/exponential-platform)
 [![License: GPL v2 (or any  later version)](https://img.shields.io/badge/License-GPL%20v2%20(or%20any%20later%20version)-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
@@ -17,9 +17,9 @@ This is an independent, 7x + community-driven continuation of the platform. The 
 
 ## Exponential Platform Project Status
 
-**Exponential Platform 3.2.9** is the current stable release on the `3.2` branch. It runs the **Exponential Platform kernel** on **Symfony 5.1/5.4 LTS** (full-stack, single kernel — no LegacyBridge) with full PHP 8.x support. Ongoing work focuses on:
+**Exponential Platform 3.2.9** is the current stable release on the `3.2` branch. It runs the **Exponential Platform kernel** on **Symfony 5.1/5.4 LTS** (full-stack, single kernel — no LegacyBridge) on PHP 7.4 to 8.5. Ongoing work focuses on:
 
-- Continued PHP 8.x compatibility (8.2, 8.3, 8.4, 8.5 tested and supported)
+- PHP 7.4 to 8.5: every push installs the project from scratch on each of these PHP versions with MariaDB, PostgreSQL and SQLite, serves the front page and the Admin UI login, and writes and reads content through the repository API
 - Dependency upgrades across Composer and Yarn package ecosystems
 - Security patches and vulnerability triage
 - Documentation and developer experience improvements
@@ -60,16 +60,16 @@ Exponential Platform is fully open source and is the foundation for the commerci
 
 | Layer | Technology |
 |---|---|
-| **Language** | PHP 8.0 → 8.5 |
+| **Language** | PHP 7.4 to 8.5 |
 | **Framework** | Symfony 5.1 / 5.4 LTS |
 | **CMS Core** | Exponential Platform kernel (`se7enxweb/ezplatform-kernel`) |
 | **ORM** | Doctrine ORM 2.x |
 | **Template Engine** | Twig 3.x |
-| **Frontend Build** | Webpack Encore + Yarn 1.x + Node.js 16 LTS |
+| **Frontend Build** | Webpack Encore + Yarn 1.x + Node.js 22 LTS |
 | **Search** | Legacy search (default) · Solr 7.7 / 8.x (optional) |
 | **HTTP Cache** | Symfony HttpCache (default) · Varnish 6/7 (optional) |
 | **App Cache** | Filesystem (default) · Redis 6+ (optional) |
-| **Database** | MySQL 8.0+ · MariaDB 10.3+ · PostgreSQL 14+ |
+| **Database** | MySQL 8.0+ · MariaDB 10.3+ · PostgreSQL 14+ · SQLite 3 (development and testing) |
 | **API** | REST API v2 · GraphQL (schema auto-generated) · JWT auth |
 | **Admin UI** | Exponential Platform Admin UI (`/admin/`) |
 | **Dependency Mgmt** | Composer 2.x · Yarn 1.x |
@@ -78,18 +78,18 @@ Exponential Platform is fully open source and is the foundation for the commerci
 
 ## Requirements
 
-- PHP 8.0+ (8.2, 8.3, or 8.5 recommended)
+- PHP 7.4 to 8.5 (8.3 or 8.5 recommended). PHP 8.6 is not supported yet: Symfony 5.4 session handlers lack the `create_sid()` method that PHP 8.6 asks for, and the warning stops every page in the `dev` environment
 - A web server: Apache 2.4 or Nginx 1.18+
-- A database server: MySQL 8.0+, MariaDB 10.3+, or PostgreSQL 14+
+- A database server: MySQL 8.0+, MariaDB 10.3+, PostgreSQL 14+, or SQLite 3 (development and testing)
 - Composer 2.x
-- Node.js 16 LTS (via nvm recommended)
+- Node.js 22 LTS (via nvm recommended), with `NODE_OPTIONS=--openssl-legacy-provider` for the Webpack 4 build
 - Yarn 1.22.x
 
 | Requirement | Minimum | Recommended |
 |---|---|---|
-| PHP | 8.0 | 8.3 or 8.5 |
+| PHP | 7.4 | 8.3 or 8.5 (8.6 not yet) |
 | Composer | 2.x | latest 2.x |
-| Node.js | 16 LTS | 16 LTS (via nvm) |
+| Node.js | 22 LTS | 22 LTS (via nvm) |
 | Yarn | 1.x | 1.22.x |
 | MySQL | 8.0 | 8.0+ (utf8mb4) |
 | MariaDB | 10.3 | 10.6+ |
@@ -122,7 +122,8 @@ setfacl -R -m u:www-data:rwX -m g:www-data:rwX var/ public/var/
 setfacl -dR -m u:www-data:rwX -m g:www-data:rwX var/ public/var/
 
 # 5. Build assets
-nvm use 16
+nvm use 22
+export NODE_OPTIONS=--openssl-legacy-provider
 yarn install
 yarn build
 php bin/console ezplatform:encore:compile
@@ -230,7 +231,8 @@ php bin/console lexik:jwt:generate-keypair               # generate RSA keypair 
 ### Frontend / Asset Build (Yarn / Webpack)
 
 ```bash
-nvm use 16              # activate Node.js 16 LTS (required)
+nvm use 22              # activate Node.js 22 LTS
+export NODE_OPTIONS=--openssl-legacy-provider   # Webpack 4 hashes with MD4
 yarn install            # install / update Node dependencies
 yarn dev                # build all assets with source maps — dev mode
 yarn build              # build all assets minified for production

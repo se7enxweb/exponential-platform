@@ -1,0 +1,142 @@
+name: Install
+
+# Installs Exponential Platform from this checkout on every supported PHP version and
+# database, exactly as the README describes (composer install, ezplatform:install clean,
+# asset build), then serves it with the PHP built-in server and checks that the front
+# page and the Admin UI login page answer 200.
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        db: [mariadb, postgresql, sqlite]
+    env:
+      APP_ENV: dev
+      COMPOSER_NO_INTERACTION: '1'
+      COMPOSER_MEMORY_LIMIT: '-1'
+      NODE_OPTIONS: --openssl-legacy-provider
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, curl, intl, xsl, xml, mbstring, ctype, iconv, zip, fileinfo, pdo_mysql, pdo_pgsql, pdo_sqlite
+          ini-values: memory_limit=-1, date.timezone=UTC
+          coverage: none
+          tools: composer:v2
+
+      - name: PHP version
+        run: php -v | head -1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Enable Yarn
+        run: npm install -g yarn
+
+      - name: Start MariaDB
+        if: matrix.db == 'mariadb'
+        run: |
+          docker run -d --name db -p 3306:3306 -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=ezp \
+            mariadb:10.11 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_520_ci
+          for i in $(seq 1 60); do docker exec db mariadb -uroot -proot -e 'select 1' >/dev/null 2>&1 && break; sleep 2; done
+          cat >> .env.local <<'EOF'
+          DATABASE_PLATFORM=mysql
+          DATABASE_DRIVER=pdo_mysql
+          DATABASE_USER=root
+          DATABASE_PASSWORD=root
+          DATABASE_HOST=127.0.0.1
+          DATABASE_PORT=3306
+          DATABASE_NAME=ezp
+          DATABASE_VERSION=mariadb-10.11.0
+          DATABASE_CHARSET=utf8mb4
+          DATABASE_COLLATION=utf8mb4_unicode_520_ci
+          DATABASE_URL=${DATABASE_PLATFORM}://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}?serverVersion=${DATABASE_VERSION}
+          EOF
+
+      - name: Start PostgreSQL
+        if: matrix.db == 'postgresql'
+        run: |
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER=ezp -e POSTGRES_PASSWORD=ezp -e POSTGRES_DB=ezp postgres:16
+          for i in $(seq 1 60); do docker exec db pg_isready -U ezp >/dev/null 2>&1 && break; sleep 2; done
+          cat >> .env.local <<'EOF'
+          DATABASE_PLATFORM=pgsql
+          DATABASE_DRIVER=pdo_pgsql
+          DATABASE_USER=ezp
+          DATABASE_PASSWORD=ezp
+          DATABASE_HOST=127.0.0.1
+          DATABASE_PORT=5432
+          DATABASE_NAME=ezp
+          DATABASE_VERSION=16
+          DATABASE_CHARSET=utf8
+          DATABASE_COLLATION=en_US.utf8
+          DATABASE_URL=${DATABASE_PLATFORM}://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}?serverVersion=${DATABASE_VERSION}
+          EOF
+
+      - name: Use SQLite
+        if: matrix.db == 'sqlite'
+        run: |
+          cat >> .env.local <<'EOF'
+          DATABASE_DRIVER=pdo_sqlite
+          DATABASE_CHARSET=utf8
+          DATABASE_COLLATION=BINARY
+          DATABASE_URL="sqlite:///%kernel.project_dir%/var/data_dev.db"
+          EOF
+
+      - name: Composer install
+        run: |
+          sed -i 's/^ *//' .env.local
+          echo "APP_SECRET=$(php -r 'echo bin2hex(random_bytes(16));')" >> .env.local
+          cat .env.local
+          composer install --no-progress
+          for p in se7enxweb/ezplatform-kernel se7enxweb/ezplatform-admin-ui symfony/framework-bundle doctrine/dbal twig/twig; do composer show "$p" | grep -E '^versions' | sed "s#^#$p #"; done
+
+      - name: Install the database
+        run: composer run-script ezplatform-install
+
+      - name: Build assets and keys
+        run: |
+          php bin/console ezplatform:encore:compile
+          php bin/console lexik:jwt:generate-keypair --skip-if-exists
+          php bin/console cache:clear
+
+      - name: Start the web server
+        run: |
+          php -S 127.0.0.1:8080 -t public public/index.php > var/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
+
+      - name: Front page
+        run: |
+          code=$(curl -s -o var/front.html -w '%{http_code}' http://127.0.0.1:8080/)
+          echo "front page: $code"; test "$code" = 200
+
+      - name: Admin UI login
+        run: |
+          code=$(curl -s -L -o var/admin.html -w '%{http_code}' http://127.0.0.1:8080/admin/login)
+          echo "admin login: $code"; test "$code" = 200
+          grep -qi 'password' var/admin.html
+
+      - name: Content written and read through the repository API
+        run: |
+          id="${{ github.run_id }}-${{ matrix.php }}-${{ matrix.db }}"
+          php tests/Install/content.php write "install-a-$id" "First folder written by the install check"
+          php tests/Install/content.php write "install-b-$id" "Second folder written by the install check"
+          php bin/console cache:pool:clear cache.global_clearer
+          php tests/Install/content.php read "install-a-$id" "First folder written by the install check"
+          php tests/Install/content.php read "install-b-$id" "Second folder written by the install check"
+
+      - name: Logs
+        if: always()
+        run: |
+          grep -v 'PHP Deprecated' var/server.log | tail -n 40 || true
+          grep -c 'PHP Deprecated' var/server.log || true
+          grep -o '<title>[^<]*</title>' var/front.html var/admin.html 2>/dev/null || true
+          grep -hE '\.(CRITICAL|ERROR)' var/log/dev.log 2>/dev/null | tail -n 3 | cut -c1-2500 || true

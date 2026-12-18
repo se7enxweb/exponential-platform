@@ -34,11 +34,12 @@ The stack is a **single-kernel** Symfony 5.1 / 5.4 application — there is no L
 
 | Requirement | Minimum | Recommended |
 |---|---|---|
-| PHP | 8.0 | 8.1+ (tested through 8.5) |
+| PHP | 7.4 | 8.3 or 8.5 (installed and tested on 7.4 to 8.5; 8.6 not yet, see below) |
 | PHP extensions | `curl`, `intl`, `mbstring`, `pdo`, `pdo_mysql` or `pdo_pgsql`, `xml`, `zip`, `fileinfo`, `imagick` or `gd` | All above + `opcache`, `redis` |
 | Composer | 2.x | Latest 2.x |
 | Database | MySQL 5.7+ / MariaDB 10.3+ | MariaDB 10.6 LTS |
 | | PostgreSQL 9.6+ | PostgreSQL 14+ |
+| | SQLite 3 (development and testing) | |
 | Web server | Apache 2.4 or Nginx 1.18+ | Nginx 1.24+ |
 | Symfony CLI (optional) | 5.x | Latest |
 
@@ -46,11 +47,13 @@ The stack is a **single-kernel** Symfony 5.1 / 5.4 application — there is no L
 
 | Requirement | Version |
 |---|---|
-| Node.js | **16 LTS** (v16.x) — do **not** use Node 18 or 20 for this release |
+| Node.js | **22 LTS** with `NODE_OPTIONS=--openssl-legacy-provider` |
 | Yarn | 1.22.x (classic) |
 | nvm (recommended) | any |
 
-> **Note:** The Webpack Encore version used in 3.2 (`~0.28`) is compatible with Node 16 LTS only. Using Node 18+ will produce webpack build errors. Pre-compile assets on Node 16 before deploying to production servers.
+> **Note:** The Webpack Encore version used in 3.2 (`~0.28`) builds with Webpack 4, which hashes with MD4. Node 17 and later only offer MD4 through the OpenSSL legacy provider, so set `NODE_OPTIONS=--openssl-legacy-provider` before `yarn install` and `yarn build`. Node 16 no longer works: `yarn install` resolves the newest releases of the build tools, and they require Node 20 or later.
+>
+> **PHP 8.6:** not supported yet. The Symfony 5.4 session handlers do not declare the `create_sid()` method that PHP 8.6 warns about, and in the `dev` environment that warning turns every page into an error. Symfony added the method in 6.4.
 
 ---
 
@@ -121,7 +124,13 @@ DATABASE_PASSWORD=db_password
 DATABASE_PLATFORM=mysql            # "mysql" or "pgsql"
 ```
 
-The full DSN is assembled automatically from the individual variables — do not set `DATABASE_URL` directly unless you know what you are doing.
+`.env` assembles `DATABASE_URL` from these variables, but Symfony expands it while reading `.env`, before `.env.local` is read. When you set the variables in `.env.local`, repeat the line there as well, after them:
+
+```dotenv
+DATABASE_URL=${DATABASE_PLATFORM}://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}?serverVersion=${DATABASE_VERSION}
+```
+
+For SQLite (development and testing), set `DATABASE_DRIVER=pdo_sqlite`, `DATABASE_CHARSET=utf8`, `DATABASE_COLLATION=BINARY` and `DATABASE_URL="sqlite:///%kernel.project_dir%/var/data_dev.db"`.
 
 ### Mailer (optional)
 
@@ -278,11 +287,12 @@ chmod -R 777 var/ public/var/
 
 ## 7. Frontend Asset Build
 
-The webpack-encore setup in 3.2 uses **Node.js 16 LTS** and **Yarn 1.22.x**. Building on Node 18 or newer will fail.
+The webpack-encore setup in 3.2 uses **Node.js 22 LTS** and **Yarn 1.22.x**, with `NODE_OPTIONS=--openssl-legacy-provider` for the Webpack 4 build.
 
 ```bash
-# Activate Node 16 via nvm:
-nvm use 16
+# Activate Node 22 via nvm, and let Webpack 4 use MD4:
+nvm use 22
+export NODE_OPTIONS=--openssl-legacy-provider
 
 # Install Node dependencies (first run or after package.json changes):
 yarn install
@@ -411,7 +421,7 @@ composer install
 php bin/console doctrine:migration:migrate --allow-no-migration
 
 # Rebuild assets:
-nvm use 16 && yarn install && yarn build && php bin/console ezplatform:encore:compile
+nvm use 22 && export NODE_OPTIONS=--openssl-legacy-provider && yarn install && yarn build && php bin/console ezplatform:encore:compile
 
 # Clear caches:
 php bin/console cache:clear
@@ -536,11 +546,11 @@ composer update --lock
 
 ### Node / Yarn build fails
 
-Check that you are running **Node.js 16 LTS**:
+Check that you are running **Node.js 22 LTS** with the OpenSSL legacy provider:
 
 ```bash
-node -v    # must be v16.x
-nvm use 16 && yarn build
+node -v    # must be v22.x
+nvm use 22 && export NODE_OPTIONS=--openssl-legacy-provider && yarn build
 ```
 
 ### "JWT keypair not found"
