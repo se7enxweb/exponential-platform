@@ -11,10 +11,15 @@ jobs:
   install:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # PHP 8.7 is a nightly build until it is released: its legs may fail without failing
+    # the run, and they ignore only the PHP version constraint of the dependencies (never
+    # Composer's security blocking), because upstream libraries such as laminas/laminas-code
+    # list each PHP minor they support and do not list 8.7 yet.
+    continue-on-error: ${{ matrix.php == '8.7' }}
     strategy:
       fail-fast: false
       matrix:
-        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6', '8.7']
         db: [mariadb, postgresql, sqlite]
     env:
       APP_ENV: dev
@@ -65,7 +70,7 @@ jobs:
       - name: Start PostgreSQL
         if: matrix.db == 'postgresql'
         run: |
-          docker run -d --name db -p 5432:5432 -e POSTGRES_USER=ezp -e POSTGRES_PASSWORD=ezp -e POSTGRES_DB=ezp postgres:16
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER=ezp -e POSTGRES_PASSWORD=ezp -e POSTGRES_DB=ezp postgres:17
           for i in $(seq 1 60); do docker exec db pg_isready -U ezp >/dev/null 2>&1 && break; sleep 2; done
           cat >> .env.local <<'EOF'
           DATABASE_PLATFORM=pgsql
@@ -75,7 +80,7 @@ jobs:
           DATABASE_HOST=127.0.0.1
           DATABASE_PORT=5432
           DATABASE_NAME=ezp
-          DATABASE_VERSION=16
+          DATABASE_VERSION=17
           DATABASE_CHARSET=utf8
           DATABASE_COLLATION=en_US.utf8
           DATABASE_URL=${DATABASE_PLATFORM}://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}?serverVersion=${DATABASE_VERSION}
@@ -96,8 +101,12 @@ jobs:
           sed -i 's/^ *//' .env.local
           echo "APP_SECRET=$(php -r 'echo bin2hex(random_bytes(16));')" >> .env.local
           cat .env.local
-          composer install --no-progress
-          for p in se7enxweb/ezplatform-kernel se7enxweb/ezplatform-admin-ui symfony/framework-bundle doctrine/dbal twig/twig; do composer show "$p" | grep -E '^versions' | sed "s#^#$p #"; done
+          if [ "${{ matrix.php }}" = '8.7' ]; then
+            composer install --no-progress --ignore-platform-req=php+
+          else
+            composer install --no-progress
+          fi
+          for p in se7enxweb/ezplatform-kernel se7enxweb/ezplatform-admin-ui se7enxweb/synergy doctrine/dbal twig/twig; do composer show "$p" | grep -E '^versions' | sed "s#^#$p #"; done
 
       - name: Install the database
         run: composer run-script ezplatform-install

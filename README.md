@@ -1,7 +1,7 @@
-# Exponential Platform v3.2.9 (Stable; Open Source; Starter Skeleton)
+# Exponential Platform v3.2.12 (Stable; Open Source; Starter Skeleton)
 
-[![PHP](https://img.shields.io/badge/PHP-7.4%20to%208.5-8892BF?logo=php&logoColor=white)](https://php.net)
-[![Symfony](https://img.shields.io/badge/Symfony-5.1%2F5.4-000000?logo=symfony&logoColor=white)](https://symfony.com)
+[![PHP](https://img.shields.io/badge/PHP-7.4%20to%208.7-8892BF?logo=php&logoColor=white)](https://php.net)
+[![7x Synergy](https://img.shields.io/badge/7x%20Synergy-5.4-000000)](https://github.com/se7enxweb/synergy)
 [![Platform](https://img.shields.io/badge/Platform-3.2%20OSS-orange)](https://github.com/se7enxweb/exponential-platform)
 [![License: GPL v2 (or any  later version)](https://img.shields.io/badge/License-GPL%20v2%20(or%20any%20later%20version)-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
 [![GitHub issues](https://img.shields.io/github/issues/se7enxweb/exponential-platform)](https://github.com/se7enxweb/exponential-platform/issues)
@@ -17,9 +17,9 @@ This is an independent, 7x + community-driven continuation of the platform. The 
 
 ## Exponential Platform Project Status
 
-**Exponential Platform 3.2.9** is the current stable release on the `3.2` branch. It runs the **Exponential Platform kernel** on **Symfony 5.1/5.4 LTS** (full-stack, single kernel — no LegacyBridge) on PHP 7.4 to 8.5. Ongoing work focuses on:
+**Exponential Platform 3.2.12** is the current stable release on the `3.2` branch. It runs the **Exponential Platform kernel** on **7x Synergy 5.4** (`se7enxweb/synergy`, the 7x continuation of the Symfony 5.4 framework, a drop-in with the same `Symfony\` namespaces; full-stack, single kernel — no LegacyBridge) on PHP 7.4 to 8.7. Ongoing work focuses on:
 
-- PHP 7.4 to 8.5: every push installs the project from scratch on each of these PHP versions with MariaDB, PostgreSQL and SQLite, serves the front page and the Admin UI login, and writes and reads content through the repository API
+- PHP 7.4 to 8.6: every push installs the project from scratch on each of these PHP versions with MariaDB, PostgreSQL 17 and SQLite, serves the front page and the Admin UI login, and writes and reads content through the repository API
 - Dependency upgrades across Composer and Yarn package ecosystems
 - Security patches and vulnerability triage
 - Documentation and developer experience improvements
@@ -44,7 +44,7 @@ This is an independent, 7x + community-driven continuation of the platform. The 
 
 *Exponential Platform* is a fully open source professional CMS (Content Management System) developed by [7x](https://se7enx.com) and the Exponential Platform community.
 
-The **3.2.x** release runs on the **Symfony 5 framework (Full Stack)** — a single-kernel architecture using the Exponential Platform content repository, REST API v2, GraphQL, JWT authentication, and Webpack Encore asset pipeline.
+The **3.2.x** release runs on **7x Synergy 5.4 (Full Stack)**, the 7x continuation of the Symfony 5.4 framework, — a single-kernel architecture using the Exponential Platform content repository, REST API v2, GraphQL, JWT authentication, and Webpack Encore asset pipeline.
 
 - **Very extensible** — Extend the application and content model in many ways.
 - **Future and backwards compatible** — Strong backward compatibility policy on data as well as code.
@@ -60,8 +60,8 @@ Exponential Platform is fully open source and is the foundation for the commerci
 
 | Layer | Technology |
 |---|---|
-| **Language** | PHP 7.4 to 8.5 |
-| **Framework** | Symfony 5.1 / 5.4 LTS |
+| **Language** | PHP 7.4 to 8.7 (tested on 7.4 to 8.6) |
+| **Framework** | 7x Synergy 5.4 (`se7enxweb/synergy`, drop-in for Symfony 5.4) |
 | **CMS Core** | Exponential Platform kernel (`se7enxweb/ezplatform-kernel`) |
 | **ORM** | Doctrine ORM 2.x |
 | **Template Engine** | Twig 3.x |
@@ -78,7 +78,7 @@ Exponential Platform is fully open source and is the foundation for the commerci
 
 ## Requirements
 
-- PHP 7.4 to 8.5 (8.3 or 8.5 recommended). PHP 8.6 is not supported yet: Symfony 5.4 session handlers lack the `create_sid()` method that PHP 8.6 asks for, and the warning stops every page in the `dev` environment
+- PHP 7.4 to 8.7 (8.3, 8.5 or 8.6 recommended). Every push is installed and tested on PHP 7.4 to 8.6; PHP 8.7 is not released yet and is tested on nightly builds
 - A web server: Apache 2.4 or Nginx 1.18+
 - A database server: MySQL 8.0+, MariaDB 10.3+, PostgreSQL 14+, or SQLite 3 (development and testing)
 - Composer 2.x
@@ -87,7 +87,7 @@ Exponential Platform is fully open source and is the foundation for the commerci
 
 | Requirement | Minimum | Recommended |
 |---|---|---|
-| PHP | 7.4 | 8.3 or 8.5 (8.6 not yet) |
+| PHP | 7.4 | 8.3, 8.5 or 8.6 (8.7 allowed, tested to 8.6) |
 | Composer | 2.x | latest 2.x |
 | Node.js | 22 LTS | 22 LTS (via nvm) |
 | Yarn | 1.x | 1.22.x |
@@ -297,7 +297,7 @@ Every contribution goes directly toward maintaining PHP compatibility, patching 
 
 ## COPYRIGHT
 
-Copyright (C) 1998 - 2026 7x. All rights reserved.
+Copyright (C) 1998 - 2026 Exponential Foundation and 7x. All rights reserved.
 
 Copyright (C) 1999-2020 Ibexa AS (formerly eZ Systems AS). All rights reserved.
 
