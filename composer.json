@@ -52,7 +52,7 @@
         "se7enxweb/friendsofsymfony-jsrouting-bundle": "^2.5.1",
         "se7enxweb/graphql-php": "^0.13.13",
         "se7enxweb/symfony-flex": "^1.22.1",
-        "se7enxweb/synergy": "5.4.x-dev as 5.4.60",
+        "se7enxweb/synergy": "~5.4.60",
         "se7enxweb/twig": "~3.11.5 || ~3.19.2",
         "sensio/framework-extra-bundle": "^6.2.10",
         "symfony/monolog-bundle": "^3.5",
