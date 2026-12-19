@@ -1,8 +1,8 @@
 # Exponential Platform 3.2 — Installation Guide
 
-This guide covers a full installation of **Exponential Platform 3.2 OSS** (`se7enxweb/exponential-platform ~3.2.9`).
+This guide covers a full installation of **Exponential Platform 3.2 OSS** (`se7enxweb/exponential-platform ~3.2.12`).
 
-The stack is a **single-kernel** Symfony 5.1 / 5.4 application — there is no LegacyBridge, no `ezpublish_legacy/` tree, and no dual-kernel routing. All administration is handled through the built-in React-based Admin UI at `/admin/`.
+The stack is a **single-kernel** application on 7x Synergy 5.4 (`se7enxweb/synergy`, the 7x continuation of the Symfony 5.4 framework) — there is no LegacyBridge, no `ezpublish_legacy/` tree, and no dual-kernel routing. All administration is handled through the built-in React-based Admin UI at `/admin/`.
 
 ---
 
@@ -34,11 +34,11 @@ The stack is a **single-kernel** Symfony 5.1 / 5.4 application — there is no L
 
 | Requirement | Minimum | Recommended |
 |---|---|---|
-| PHP | 7.4 | 8.3 or 8.5 (installed and tested on 7.4 to 8.5; 8.6 not yet, see below) |
+| PHP | 7.4 | 8.3, 8.5 or 8.6 (7.4 to 8.7 allowed; installed and tested on 7.4 to 8.6, see below) |
 | PHP extensions | `curl`, `intl`, `mbstring`, `pdo`, `pdo_mysql` or `pdo_pgsql`, `xml`, `zip`, `fileinfo`, `imagick` or `gd` | All above + `opcache`, `redis` |
 | Composer | 2.x | Latest 2.x |
 | Database | MySQL 5.7+ / MariaDB 10.3+ | MariaDB 10.6 LTS |
-| | PostgreSQL 9.6+ | PostgreSQL 14+ |
+| | PostgreSQL 9.6+ | PostgreSQL 17 |
 | | SQLite 3 (development and testing) | |
 | Web server | Apache 2.4 or Nginx 1.18+ | Nginx 1.24+ |
 | Symfony CLI (optional) | 5.x | Latest |
@@ -53,7 +53,7 @@ The stack is a **single-kernel** Symfony 5.1 / 5.4 application — there is no L
 
 > **Note:** The Webpack Encore version used in 3.2 (`~0.28`) builds with Webpack 4, which hashes with MD4. Node 17 and later only offer MD4 through the OpenSSL legacy provider, so set `NODE_OPTIONS=--openssl-legacy-provider` before `yarn install` and `yarn build`. Node 16 no longer works: `yarn install` resolves the newest releases of the build tools, and they require Node 20 or later.
 >
-> **PHP 8.6:** not supported yet. The Symfony 5.4 session handlers do not declare the `create_sid()` method that PHP 8.6 warns about, and in the `dev` environment that warning turns every page into an error. Symfony added the method in 6.4.
+> **PHP 8.6 and 8.7:** PHP 8.6 is installed and tested on every push, with MariaDB, PostgreSQL 17 and SQLite. PHP 8.7 is allowed but not released yet: it is tested on nightly builds, and Composer needs `--ignore-platform-req=php+` there until upstream libraries such as `laminas/laminas-code` list PHP 8.7.
 
 ---
 
