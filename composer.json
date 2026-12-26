@@ -59,7 +59,8 @@
         "symfony/swiftmailer-bundle": "^3.4",
         "symfony/thanks": "^1.2",
         "symfony/webpack-encore-bundle": "^1.7",
-        "twig/extra-bundle": "^3.0"
+        "twig/extra-bundle": "^3.0",
+        "se7enxweb/exponential-platform-custom-tags-bundle": "^3.0@dev"
     },
     "require-dev": {
         "behat/behat": "^3.6",
